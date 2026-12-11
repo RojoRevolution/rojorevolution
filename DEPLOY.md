@@ -68,6 +68,43 @@ raw source files — the site still works, just unoptimized.
 
 ---
 
+## Document Root and `.htaccess`
+
+The domain must serve **only `public/`**, not the app folder:
+
+| Setting | Value |
+|---|---|
+| Node app **Application root** (Setup Node.js App) | `rojorevolution` |
+| Domain **Document Root** (cPanel → Domains) | `rojorevolution/public` |
+
+LiteSpeed serves any file that exists in the Document Root before handing the
+request to Node. If the Document Root is the app folder itself, everything in
+the repo becomes downloadable: `server.js`, `views/`, `DEPLOY.md`,
+`.cpanel.yml`, `node_modules/`, and the app's `stderr.log`. With it set to
+`public/`, only the files Express already serves from there are reachable, and
+everything else goes through the app.
+
+**The Passenger `.htaccess` must live in `public/`:**
+`/home/adyixrwf/rojorevolution/public/.htaccess`. LiteSpeed only reads the
+`.htaccess` in the Document Root, and its `CLOUDLINUX PASSENGER CONFIGURATION`
+block is what routes requests to Node. Keep `Options -Indexes` at the top of
+it so a broken setup shows a 403 instead of a file listing.
+
+- The name must be exactly `.htaccess`, with the leading dot. File Manager and
+  Finder can drop it, and a file named `htaccess` is ignored and downloadable.
+- It's gitignored and untracked, so cPanel Git deploys never overwrite or
+  remove it.
+- If the site shows an **"Index of /"** page, this file is missing, misnamed,
+  or not in `public/`. Fix it, then click **Restart** in Setup Node.js App.
+- If you change the Document Root again, Setup Node.js App won't re-save
+  without a change, so it won't rewrite `.htaccess` for you. Copy the
+  Passenger block over by hand.
+
+Quick check after any hosting change: `https://rojorevolution.com/server.js`
+should return 404 and the home page should load.
+
+---
+
 ## Why the build output is committed (and the trade-off)
 
 `sharp` won't install/run reliably on shared cPanel, and cPanel's "Run NPM
